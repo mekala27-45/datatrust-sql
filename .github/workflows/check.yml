@@ -4,8 +4,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-  release:
-    types: [published]
 permissions:
   contents: read
 env:
@@ -57,16 +55,62 @@ jobs:
         run: dbt build --profiles-dir .
   publish:
     needs: [check, reconcile]
-    if: github.event_name == 'release' && github.event.release.tag_name == 'v0.1.0'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release DataTrust SQL v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: package
           path: dist/
-      - name: Attach the tested package to the release
+      - name: Verify the source archive and prepare checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("../pyproject.toml", "rb"))["project"]["version"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git log -1 --pretty=%s)" = "Release DataTrust SQL v$version"
+          test -s "../releases/v$version.md"
+          test -s "datatrust_sql-$version-py3-none-any.whl"
+          tar -xOf "datatrust_sql-$version.tar.gz" "datatrust_sql-$version/examples/net-revenue/contract.json" | cmp - ../examples/net-revenue/contract.json
+          sha256sum *.whl *.tar.gz > SHA256SUMS
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+      - name: Publish and verify the tested assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v0.1.0 dist/*.whl dist/*.tar.gz --repo "$GITHUB_REPOSITORY"
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "DataTrust SQL $TAG" --notes-file "releases/$TAG.md"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release download "$TAG" --dir downloaded --repo "$GITHUB_REPOSITORY"
+          cmp dist/SHA256SUMS downloaded/SHA256SUMS
+          cd downloaded
+          sha256sum -c SHA256SUMS
+  live-demo:
+    needs: [check, reconcile]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release DataTrust SQL v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check published files against the tested demo
+        run: |
+          set -euo pipefail
+          for file in index.html app.js styles.css report.json; do
+            path="$file"
+            if [[ "$file" == index.html ]]; then path=""; fi
+            curl -fsSL --max-time 15 --retry 6 --retry-all-errors --retry-delay 10 \
+              "https://mekala27-45.github.io/datatrust-sql/$path" -o "$RUNNER_TEMP/$file"
+            cmp "docs/$file" "$RUNNER_TEMP/$file"
+            echo "Verified $file"
+          done

@@ -2,7 +2,7 @@
 
 **A $100 sale with two refunds of $10 and $15 should leave $75. A plausible query reports $175.** It joins the sale to both refunds, then adds the original $100 twice.
 
-[Explore the results](https://mekala27-45.github.io/datatrust-sql/) · [Inspect the SQL](examples/net-revenue/) · [Read the recorded results](docs/report.json) · [Check CI](https://github.com/mekala27-45/datatrust-sql/actions)
+[Explore the results](https://mekala27-45.github.io/datatrust-sql/) · [Get the Python package](https://github.com/mekala27-45/datatrust-sql/releases/latest) · [Inspect the SQL](examples/net-revenue/) · [Read the recorded results](docs/report.json) · [Check CI](https://github.com/mekala27-45/datatrust-sql/actions)
 
 DataTrust SQL checks whether a query calculates the business metric you meant. Give it a small set of tables, example rows and expected totals. It validates the inputs, loads each example into a fresh DuckDB database and compares the answer exactly. A wrong total and a broken dataset produce different exit codes.
 
