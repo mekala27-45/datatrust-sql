@@ -1,0 +1,15 @@
+*.duckdb*
+*.py[cod]
+.venv/
+*.egg-info/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
+build/
+dist/
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+.env*
+node_modules/

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datatrust-sql"
+version = "0.1.0"
+description = "Check a SQL metric against small synthetic examples before publishing a dashboard."
+authors = [{name = "Ajay Mekala"}]
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = [
+  "duckdb==1.5.5",
+  "sqlglot==30.19.0",
+]
+keywords = ["sql", "duckdb", "data-quality", "analytics-engineering", "evaluation"]
+
+[project.optional-dependencies]
+dbt = ["dbt-duckdb==1.11.0"]
+
+[project.scripts]
+datatrust-sql = "datatrust_sql.cli:main"
+
+[project.urls]
+Homepage = "https://mekala27-45.github.io/datatrust-sql/"
+Source = "https://github.com/mekala27-45/datatrust-sql"
+Issues = "https://github.com/mekala27-45/datatrust-sql/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datatrust_sql"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/datatrust_sql", "tests", "scripts", "examples", "dbt/models", "dbt/tests", "dbt/seeds", "dbt/*.yml", "docs/report.json", "LICENSE", "README.md", "pyproject.toml"]

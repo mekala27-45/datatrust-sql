@@ -1,0 +1,85 @@
+{
+  "name": "January 2026 net revenue",
+  "tables": {
+    "sales": {
+      "columns": {
+        "id": "INTEGER",
+        "amount": "DECIMAL(14,2)",
+        "status": "VARCHAR",
+        "sold_on": "DATE"
+      },
+      "primary_key": "id"
+    },
+    "refunds": {
+      "columns": {
+        "id": "INTEGER",
+        "sale_id": "INTEGER",
+        "amount": "DECIMAL(14,2)",
+        "refunded_on": "DATE"
+      },
+      "primary_key": "id",
+      "references": {
+        "sale_id": "sales.id"
+      }
+    }
+  },
+  "queries": {
+    "naive": "naive.sql",
+    "distinct": "distinct.sql",
+    "late": "late.sql",
+    "correct": "correct.sql"
+  },
+  "cases": [
+    {
+      "id": "orphan",
+      "label": "Unknown sale",
+      "note": "",
+      "rows": {
+        "sales": [
+          [1, "20.00", "paid", "2026-01-05"]
+        ],
+        "refunds": [
+          [1, 9, "5.00", "2026-01-18"]
+        ]
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "duplicate",
+      "label": "Duplicate sale ID",
+      "note": "",
+      "rows": {
+        "sales": [
+          [1, "20.00", "paid", "2026-01-05"],
+          [1, "10.00", "paid", "2026-01-05"]
+        ],
+        "refunds": []
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "null",
+      "label": "Missing amount",
+      "note": "",
+      "rows": {
+        "sales": [
+          [1, null, "paid", "2026-01-05"]
+        ],
+        "refunds": []
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "precision",
+      "label": "Fraction of a cent",
+      "note": "",
+      "rows": {
+        "sales": [
+          [1, "10.001", "paid", "2026-01-05"]
+        ],
+        "refunds": []
+      },
+      "expected": "0.00"
+    }
+  ]
+}

@@ -1,0 +1,168 @@
+{
+  "name": "January 2026 net revenue",
+  "tables": {
+    "sales": {
+      "columns": {
+        "id": "INTEGER",
+        "amount": "DECIMAL(14,2)",
+        "status": "VARCHAR",
+        "sold_on": "DATE"
+      },
+      "primary_key": "id"
+    },
+    "refunds": {
+      "columns": {
+        "id": "INTEGER",
+        "sale_id": "INTEGER",
+        "amount": "DECIMAL(14,2)",
+        "refunded_on": "DATE"
+      },
+      "primary_key": "id",
+      "references": {
+        "sale_id": "sales.id"
+      }
+    }
+  },
+  "queries": {
+    "naive": "naive.sql",
+    "distinct": "distinct.sql",
+    "late": "late.sql",
+    "correct": "correct.sql"
+  },
+  "cases": [
+    {
+      "id": "split",
+      "label": "Two refunds, one sale",
+      "note": "One $100 sale has refunds of $10 and $15. Count the sale once and subtract both refunds.",
+      "rows": {
+        "sales": [
+          [1, "100.00", "paid", "2026-01-05"]
+        ],
+        "refunds": [
+          [11, 1, "10.00", "2026-01-18"],
+          [12, 1, "15.00", "2026-01-22"]
+        ]
+      },
+      "expected": "75.00"
+    },
+    {
+      "id": "equal",
+      "label": "Equal sale amounts",
+      "note": "Two shoppers paid $50 each. Their totals happen to match. A $10 refund belongs to the first sale.",
+      "rows": {
+        "sales": [
+          [1, "50.00", "paid", "2026-01-05"],
+          [2, "50.00", "paid", "2026-01-06"]
+        ],
+        "refunds": [
+          [1, 1, "10.00", "2026-01-18"]
+        ]
+      },
+      "expected": "90.00"
+    },
+    {
+      "id": "cutoff",
+      "label": "A February refund",
+      "note": "Only the $10 refund on January 31 belongs in this report. The $25 refund arrived the next day.",
+      "rows": {
+        "sales": [
+          [1, "80.00", "paid", "2026-01-25"]
+        ],
+        "refunds": [
+          [1, 1, "10.00", "2026-01-31"],
+          [2, 1, "25.00", "2026-02-01"]
+        ]
+      },
+      "expected": "70.00"
+    },
+    {
+      "id": "edges",
+      "label": "Month boundaries",
+      "note": "Both January dates count. A January refund against a December sale belongs to the earlier group.",
+      "rows": {
+        "sales": [
+          [1, "30.00", "paid", "2025-12-31"],
+          [2, "40.00", "paid", "2026-01-01"],
+          [3, "60.00", "paid", "2026-01-31"],
+          [4, "70.00", "paid", "2026-02-01"]
+        ],
+        "refunds": [
+          [1, 1, "5.00", "2026-01-05"],
+          [2, 2, "2.50", "2026-01-15"]
+        ]
+      },
+      "expected": "97.50"
+    },
+    {
+      "id": "ordinary",
+      "label": "One sale, one refund",
+      "note": "All four approaches agree on this simple example. It cannot distinguish the correct query from the others.",
+      "rows": {
+        "sales": [
+          [1, "24.90", "paid", "2026-01-05"]
+        ],
+        "refunds": [
+          [1, 1, "4.99", "2026-01-18"]
+        ]
+      },
+      "expected": "19.91"
+    },
+    {
+      "id": "status",
+      "label": "No eligible sales",
+      "note": "The status must match the lowercase value paid. Neither row qualifies.",
+      "rows": {
+        "sales": [
+          [1, "50.00", "PAID", "2026-01-10"],
+          [2, "20.00", "pending", "2026-01-15"]
+        ],
+        "refunds": []
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "empty",
+      "label": "Empty month",
+      "note": "No sales and no refunds should return a numeric zero.",
+      "rows": {
+        "sales": [],
+        "refunds": []
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "cents",
+      "label": "Split cents",
+      "note": "The two refunds exactly offset the sale. Each cent counts, even near zero.",
+      "rows": {
+        "sales": [
+          [1, "0.30", "paid", "2026-01-05"]
+        ],
+        "refunds": [
+          [1, 1, "0.10", "2026-01-18"],
+          [2, 1, "0.20", "2026-01-18"]
+        ]
+      },
+      "expected": "0.00"
+    },
+    {
+      "id": "mixed",
+      "label": "Three errors at once",
+      "note": "Three sales include identical amounts, partial returns and a later refund. Each shortcut changes the total differently.",
+      "rows": {
+        "sales": [
+          [1, "50.00", "paid", "2026-01-05"],
+          [2, "50.00", "paid", "2026-01-05"],
+          [3, "125.00", "paid", "2026-01-05"]
+        ],
+        "refunds": [
+          [1, 1, "12.50", "2026-01-18"],
+          [2, 1, "10.00", "2026-01-18"],
+          [3, 2, "15.00", "2026-02-08"],
+          [4, 3, "5.30", "2026-01-18"]
+        ]
+      },
+      "expected": "197.20"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Check a revenue query against synthetic sales and refunds. Compare recorded DuckDB totals, inspect the SQL and trace failures back to individual rows.">
+  <title>DataTrust SQL · Net revenue</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to experiment</a>
+  <header>
+    <nav class="wrap" aria-label="Project">
+      <a class="wordmark" href="./">
+        <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
+          <path fill="#9dbeff" d="M2 3h9v9H2zM15 3h9v9h-9zM2 16h9v9H2z"/>
+          <path d="m15 20 4 4 7-9" stroke="#85efce" stroke-width="3"/>
+        </svg>DataTrust <span>SQL</span>
+      </a>
+      <a href="#local">Run locally</a>
+      <a href="https://github.com/mekala27-45/datatrust-sql">GitHub ↗</a>
+    </nav>
+  </header>
+  <main id="main" class="wrap">
+    <div class="intro">
+      <div>
+        <p class="kicker">January 2026 · Net revenue</p>
+        <h1>Which total holds up?</h1>
+        <p id="metric">Count paid January sales. Subtract their refunds through January 31.</p>
+      </div>
+      <aside><strong>Recorded DuckDB results</strong>These examples use synthetic data. Selecting a query replays a saved run. No SQL runs in your browser.</aside>
+    </div>
+    <noscript>Turn on JavaScript to explore the examples or <a href="./report.json">read the recorded results</a>.</noscript>
+    <p role="status" id="loading">Loading the recorded results…</p>
+    <div id="lab" hidden>
+      <section aria-labelledby="pick-title">
+        <h2 id="pick-title"><span class="step">01</span> Choose a query</h2>
+        <div id="queries"></div>
+      </section>
+      <div class="workbench">
+        <section aria-labelledby="cases-title">
+          <h2 id="cases-title"><span class="step">02</span> Pick a test case</h2>
+          <div id="cases" class="panel"></div>
+          <select id="case-picker" class="panel" aria-label="Test case"></select>
+        </section>
+        <section aria-labelledby="inspect-title">
+          <h2 id="inspect-title"><span class="step">03</span> Trace the result</h2>
+          <div class="panel inspector">
+            <div aria-live="polite" aria-atomic="true">
+              <div class="headline"><h3 id="case-title"></h3><span id="verdict"></span></div>
+              <dl>
+                <div><dt>Expected</dt><dd id="expected"></dd></div>
+                <div><dt>Query total</dt><dd id="actual"></dd></div>
+                <div><dt>Difference</dt><dd id="delta"></dd></div>
+              </dl>
+              <p id="case-note"></p>
+              <p id="reason" hidden></p>
+            </div>
+            <div class="switch" role="group" aria-label="Inspect the example">
+              <button id="data-view" aria-pressed="true" aria-controls="ledger">Source rows</button>
+              <button id="query-view" aria-pressed="false" aria-controls="statement">SQL query</button>
+            </div>
+            <div id="ledger"></div>
+            <div id="statement" hidden>
+              <h4 id="method"></h4>
+              <p id="method-note"></p>
+              <pre tabindex="0" aria-label="Selected SQL"><code id="code"></code></pre>
+              <button class="copy" data-copy="code">Copy SQL</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="quality panel" aria-label="Input checks">
+        <details>
+          <summary id="quality-title">Rejected inputs</summary>
+          <p>These examples failed data checks before scoring. They do not count toward any query’s pass rate.</p>
+          <ul id="rejected"></ul>
+        </details>
+      </section>
+    </div>
+    <section id="local" class="panel" aria-labelledby="local-title">
+      <h2 id="local-title">Run the check locally</h2>
+      <p>From a <a href="https://github.com/mekala27-45/datatrust-sql">project checkout</a>, use a fresh Python 3.11+ environment to test the reference query.</p>
+      <pre tabindex="0" aria-label="Install and run"><code id="commands">python -m pip install .
+datatrust-sql check examples/net-revenue/contract.json --query examples/net-revenue/correct.sql</code></pre>
+      <button class="copy" data-copy="commands">Copy commands</button>
+      <a href="./report.json">Read the JSON report ↗</a>
+    </section>
+  </main>
+  <footer class="wrap"><a href="https://mekala27-45.github.io/">Ajay Mekala ↗</a><a href="https://github.com/mekala27-45/datatrust-sql/tree/main/examples/net-revenue">SQL and fixtures ↗</a></footer>
+</body>
+</html>

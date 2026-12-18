@@ -1,0 +1,10 @@
+scenario,expected
+split,75.00
+equal,90.00
+cutoff,70.00
+edges,97.50
+ordinary,19.91
+status,0.00
+empty,0.00
+cents,0.00
+mixed,197.20

@@ -1,0 +1,16 @@
+scenario,id,amount,status,sold_on
+split,1,100.00,paid,2026-01-05
+equal,1,50.00,paid,2026-01-05
+equal,2,50.00,paid,2026-01-06
+cutoff,1,80.00,paid,2026-01-25
+edges,1,30.00,paid,2025-12-31
+edges,2,40.00,paid,2026-01-01
+edges,3,60.00,paid,2026-01-31
+edges,4,70.00,paid,2026-02-01
+ordinary,1,24.90,paid,2026-01-05
+status,1,50.00,PAID,2026-01-10
+status,2,20.00,pending,2026-01-15
+cents,1,0.30,paid,2026-01-05
+mixed,1,50.00,paid,2026-01-05
+mixed,2,50.00,paid,2026-01-05
+mixed,3,125.00,paid,2026-01-05

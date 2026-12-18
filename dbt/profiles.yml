@@ -1,0 +1,7 @@
+datatrust_sql:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: datatrust_demo.duckdb
+      threads: 1

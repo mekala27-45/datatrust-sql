@@ -1,0 +1,25 @@
+name: datatrust_sql
+version: '0.1.0'
+config-version: 2
+profile: datatrust_sql
+
+seeds:
+  datatrust_sql:
+    sales:
+      +column_types:
+        scenario: varchar
+        id: integer
+        amount: decimal(14,2)
+        status: varchar
+        sold_on: date
+    refunds:
+      +column_types:
+        scenario: varchar
+        id: integer
+        sale_id: integer
+        amount: decimal(14,2)
+        refunded_on: date
+    expected:
+      +column_types:
+        scenario: varchar
+        expected: decimal(14,2)

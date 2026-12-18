@@ -1,0 +1,16 @@
+version: 2
+models:
+  - name: january_net_revenue
+    description: Net revenue for January 2026 sales with a January 31 reporting cutoff, in synthetic dollars.
+    columns:
+      - name: scenario
+        data_tests: [unique, not_null]
+      - name: actual
+        data_tests: [not_null]
+seeds:
+  - name: expected
+    columns:
+      - name: scenario
+        data_tests: [unique, not_null]
+      - name: expected
+        data_tests: [not_null]

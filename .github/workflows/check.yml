@@ -1,0 +1,72 @@
+name: Verify metric contracts
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  release:
+    types: [published]
+permissions:
+  contents: read
+env:
+  DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -m pip install build ruff==0.16.9
+      - run: ruff check src scripts tests && ruff format --check src scripts tests
+      - run: python -m build
+      - run: python -m pip install dist/*.whl
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/replay.py --check
+      - run: node --test web-tests/*.test.mjs
+      - name: Check release and negative controls
+        shell: bash
+        run: |
+          cd examples/net-revenue
+          datatrust-sql check contract.json --query correct.sql
+          python -c "import subprocess; run=lambda path:subprocess.run(['datatrust-sql','check',path, '--json'],capture_output=True).returncode; assert (run('contract.json'),run('invalid.json')) == (1,2)"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: package
+          path: dist/
+          if-no-files-found: error
+  reconcile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[dbt]' 'dbt-core>=1.10,<2'
+      - run: python scripts/replay.py --check
+      - name: Reconcile the dbt model with the nine reference totals
+        working-directory: dbt
+        run: dbt build --profiles-dir .
+  publish:
+    needs: [check, reconcile]
+    if: github.event_name == 'release' && github.event.release.tag_name == 'v0.1.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: dist/
+      - name: Attach the tested package to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v0.1.0 dist/*.whl dist/*.tar.gz --repo "$GITHUB_REPOSITORY"

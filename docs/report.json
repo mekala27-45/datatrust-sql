@@ -1,0 +1,526 @@
+{
+  "metric": "Paid January 2026 sales less refunds on those sales through January 31.",
+  "queries": [
+    {
+      "id": "naive",
+      "label": "Join refunds directly",
+      "sql": "SELECT COALESCE(SUM(s.amount), 0) - COALESCE(SUM(r.amount), 0) AS net_sales\nFROM sales s\nLEFT JOIN refunds r\n  ON r.sale_id = s.id AND r.refunded_on < DATE '2026-02-01'\nWHERE s.status = 'paid'\n  AND s.sold_on >= DATE '2026-01-01'\n  AND s.sold_on < DATE '2026-02-01';",
+      "note": "Each matching refund produces a row with the original sale amount."
+    },
+    {
+      "id": "distinct",
+      "label": "Sum distinct amounts",
+      "sql": "SELECT COALESCE(SUM(DISTINCT s.amount), 0) - COALESCE(SUM(r.amount), 0) AS net_sales\nFROM sales s\nLEFT JOIN refunds r\n  ON r.sale_id = s.id AND r.refunded_on < DATE '2026-02-01'\nWHERE s.status = 'paid'\n  AND s.sold_on >= DATE '2026-01-01'\n  AND s.sold_on < DATE '2026-02-01';",
+      "note": "Equal amounts collapse into a single value even when they belong to different sales."
+    },
+    {
+      "id": "late",
+      "label": "Group all refunds",
+      "sql": "WITH refund_totals AS (\n  SELECT sale_id, SUM(amount) AS refunded_amount\n  FROM refunds\n  GROUP BY sale_id\n)\nSELECT COALESCE(SUM(s.amount - COALESCE(rt.refunded_amount, 0)), 0) AS net_sales\nFROM sales s\nLEFT JOIN refund_totals rt ON rt.sale_id = s.id\nWHERE s.status = 'paid'\n  AND s.sold_on >= DATE '2026-01-01'\n  AND s.sold_on < DATE '2026-02-01';",
+      "note": "Each sale appears once, but later refunds can change the January report."
+    },
+    {
+      "id": "correct",
+      "label": "Filter, then group",
+      "sql": "WITH refund_totals AS (\n  SELECT sale_id, SUM(amount) AS refunded_amount\n  FROM refunds\n  WHERE refunded_on < DATE '2026-02-01'\n  GROUP BY sale_id\n)\nSELECT COALESCE(SUM(s.amount - COALESCE(rt.refunded_amount, 0)), 0) AS net_sales\nFROM sales s\nLEFT JOIN refund_totals rt ON rt.sale_id = s.id\nWHERE s.status = 'paid'\n  AND s.sold_on >= DATE '2026-01-01'\n  AND s.sold_on < DATE '2026-02-01';",
+      "note": "Apply the cutoff first. Group refunds by sale ID before joining them to paid sales."
+    }
+  ],
+  "cases": [
+    {
+      "id": "split",
+      "label": "Two refunds, one sale",
+      "note": "One $100 sale has refunds of $10 and $15. Count the sale once and subtract both refunds.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "100.00",
+            "paid",
+            "2026-01-05"
+          ]
+        ],
+        "refunds": [
+          [
+            11,
+            1,
+            "10.00",
+            "2026-01-18"
+          ],
+          [
+            12,
+            1,
+            "15.00",
+            "2026-01-22"
+          ]
+        ]
+      },
+      "expected": "75.00",
+      "results": {
+        "naive": {
+          "actual": "175.00",
+          "status": "fail",
+          "reason": "Expected 75.00, got 175.00"
+        },
+        "distinct": {
+          "actual": "75.00",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "75.00",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "75.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "equal",
+      "label": "Equal sale amounts",
+      "note": "Two shoppers paid $50 each. Their totals happen to match. A $10 refund belongs to the first sale.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "50.00",
+            "paid",
+            "2026-01-05"
+          ],
+          [
+            2,
+            "50.00",
+            "paid",
+            "2026-01-06"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "10.00",
+            "2026-01-18"
+          ]
+        ]
+      },
+      "expected": "90.00",
+      "results": {
+        "naive": {
+          "actual": "90.00",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "40.00",
+          "status": "fail",
+          "reason": "Expected 90.00, got 40.00"
+        },
+        "late": {
+          "actual": "90.00",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "90.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "cutoff",
+      "label": "A February refund",
+      "note": "Only the $10 refund on January 31 belongs in this report. The $25 refund arrived the next day.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "80.00",
+            "paid",
+            "2026-01-25"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "10.00",
+            "2026-01-31"
+          ],
+          [
+            2,
+            1,
+            "25.00",
+            "2026-02-01"
+          ]
+        ]
+      },
+      "expected": "70.00",
+      "results": {
+        "naive": {
+          "actual": "70.00",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "70.00",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "45.00",
+          "status": "fail",
+          "reason": "Expected 70.00, got 45.00"
+        },
+        "correct": {
+          "actual": "70.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "edges",
+      "label": "Month boundaries",
+      "note": "Both January dates count. A January refund against a December sale belongs to the earlier group.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "30.00",
+            "paid",
+            "2025-12-31"
+          ],
+          [
+            2,
+            "40.00",
+            "paid",
+            "2026-01-01"
+          ],
+          [
+            3,
+            "60.00",
+            "paid",
+            "2026-01-31"
+          ],
+          [
+            4,
+            "70.00",
+            "paid",
+            "2026-02-01"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "5.00",
+            "2026-01-05"
+          ],
+          [
+            2,
+            2,
+            "2.50",
+            "2026-01-15"
+          ]
+        ]
+      },
+      "expected": "97.50",
+      "results": {
+        "naive": {
+          "actual": "97.50",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "97.50",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "97.50",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "97.50",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "ordinary",
+      "label": "One sale, one refund",
+      "note": "All four approaches agree on this simple example. It cannot distinguish the correct query from the others.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "24.90",
+            "paid",
+            "2026-01-05"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "4.99",
+            "2026-01-18"
+          ]
+        ]
+      },
+      "expected": "19.91",
+      "results": {
+        "naive": {
+          "actual": "19.91",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "19.91",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "19.91",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "19.91",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "status",
+      "label": "No eligible sales",
+      "note": "The status must match the lowercase value paid. Neither row qualifies.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "50.00",
+            "PAID",
+            "2026-01-10"
+          ],
+          [
+            2,
+            "20.00",
+            "pending",
+            "2026-01-15"
+          ]
+        ],
+        "refunds": []
+      },
+      "expected": "0.00",
+      "results": {
+        "naive": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "empty",
+      "label": "Empty month",
+      "note": "No sales and no refunds should return a numeric zero.",
+      "rows": {
+        "sales": [],
+        "refunds": []
+      },
+      "expected": "0.00",
+      "results": {
+        "naive": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "distinct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "cents",
+      "label": "Split cents",
+      "note": "The two refunds exactly offset the sale. Each cent counts, even near zero.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "0.30",
+            "paid",
+            "2026-01-05"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "0.10",
+            "2026-01-18"
+          ],
+          [
+            2,
+            1,
+            "0.20",
+            "2026-01-18"
+          ]
+        ]
+      },
+      "expected": "0.00",
+      "results": {
+        "naive": {
+          "actual": "0.30",
+          "status": "fail",
+          "reason": "Expected 0.00, got 0.30"
+        },
+        "distinct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "late": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        },
+        "correct": {
+          "actual": "0.00",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    },
+    {
+      "id": "mixed",
+      "label": "Three errors at once",
+      "note": "Three sales include identical amounts, partial returns and a later refund. Each shortcut changes the total differently.",
+      "rows": {
+        "sales": [
+          [
+            1,
+            "50.00",
+            "paid",
+            "2026-01-05"
+          ],
+          [
+            2,
+            "50.00",
+            "paid",
+            "2026-01-05"
+          ],
+          [
+            3,
+            "125.00",
+            "paid",
+            "2026-01-05"
+          ]
+        ],
+        "refunds": [
+          [
+            1,
+            1,
+            "12.50",
+            "2026-01-18"
+          ],
+          [
+            2,
+            1,
+            "10.00",
+            "2026-01-18"
+          ],
+          [
+            3,
+            2,
+            "15.00",
+            "2026-02-08"
+          ],
+          [
+            4,
+            3,
+            "5.30",
+            "2026-01-18"
+          ]
+        ]
+      },
+      "expected": "197.20",
+      "results": {
+        "naive": {
+          "actual": "247.20",
+          "status": "fail",
+          "reason": "Expected 197.20, got 247.20"
+        },
+        "distinct": {
+          "actual": "147.20",
+          "status": "fail",
+          "reason": "Expected 197.20, got 147.20"
+        },
+        "late": {
+          "actual": "182.20",
+          "status": "fail",
+          "reason": "Expected 197.20, got 182.20"
+        },
+        "correct": {
+          "actual": "197.20",
+          "status": "pass",
+          "reason": null
+        }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "label": "Unknown sale",
+      "reason": "refunds.sale_id row 1 has no matching sales.id"
+    },
+    {
+      "label": "Duplicate sale ID",
+      "reason": "Duplicate sales.id key at row 2"
+    },
+    {
+      "label": "Missing amount",
+      "reason": "sales.amount row 1: missing value"
+    },
+    {
+      "label": "Fraction of a cent",
+      "reason": "sales.amount row 1: invalid DECIMAL(14,2) value"
+    }
+  ]
+}
