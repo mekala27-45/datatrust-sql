@@ -118,9 +118,8 @@ footer { border-top:1px solid var(--ink); border-bottom:0; justify-content:space
   .tools label { display:none }
   #ledger { grid-template-columns:1fr; gap:8px }
   .intro { flex-wrap:wrap; gap:8px }
-  aside { text-align:left; font-size:.68rem }
+  aside { flex:0 1 auto; min-width:0; max-width:100%; text-align:left; font-size:.68rem; line-height:1.6 }
   aside br { display:none }
-  aside br::after { content:" " }
   .matrix th:first-child { width:24% }
 }
 @media (max-width:680px) {
@@ -153,8 +152,8 @@ footer { border-top:1px solid var(--ink); border-bottom:0; justify-content:space
   .memo { display:block; font-size:.87rem }
   .memo button { margin:10px 0 4px }
   .matrix,.matrix tbody { display:block }
-  .matrix thead { position:absolute; clip-path:inset(50%); width:1px; overflow:hidden }
-  .matrix tbody tr { display:grid; grid-template-columns:1fr 1fr }
+  .matrix thead { position:absolute; display:block; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .matrix tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .matrix th:first-child { width:100%; grid-column:1/-1; background:#e4e9d9 }
   .matrix button { padding:6px; font-size:.9rem }
   .matrix small { display:block; font:500 .76rem/1.25 "Segoe UI",system-ui,sans-serif }
