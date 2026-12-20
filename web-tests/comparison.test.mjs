@@ -4,8 +4,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const file = name => readFileSync(new URL("../docs/" + name, import.meta.url), "utf8");
-const { cents, money, compare, summarize } = runInNewContext(
-  file("app.js") + "\n({ cents, money, compare, summarize })"
+const { cents, money, compare, summarize, journal, nextMismatch } = runInNewContext(
+  file("app.js") + "\n({ cents, money, compare, summarize, journal, nextMismatch })"
 );
 
 test("the selected fixture compares every query to the same expected value", () => {
@@ -48,4 +48,50 @@ test("published results agree with the comparison view and blocked rows stay sep
     assert.ok(query.label.trim().length > 0);
   }
   for (const item of data.invalid) assert.ok(item.reason && item.label);
+});
+
+test("journal lines reproduce all 36 independently recorded totals", () => {
+  const data = JSON.parse(file("report.json"));
+  assert.equal(data.queries.length * data.cases.length, 36);
+  for (const fixture of data.cases) {
+    for (const query of data.queries) {
+      const lines = journal(fixture, query);
+      const expected = cents(fixture.expected);
+      const actual = cents(fixture.results[query.id].actual);
+      assert.equal(lines.reduce((sum, row) => sum + row.expected, 0n), expected);
+      assert.equal(lines.reduce((sum, row) => sum + row.actual, 0n), actual);
+      assert.equal(lines.reduce((sum, row) => sum + row.delta, 0n), actual - expected);
+    }
+  }
+});
+
+test("specific entries explain the duplicate, collapsed credit and late debit", () => {
+  const data = JSON.parse(file("report.json"));
+  const exceptions = (name, id) => journal(data.cases.find(f => f.id === name), {id})
+    .filter(row => row.delta !== 0n);
+  const [repeated] = exceptions("split", "naive");
+  assert.equal(repeated.title, "Repeated sale #1");
+  assert.match(repeated.detail, /refund #12/);
+  assert.equal(repeated.delta, 10000n);
+  assert.equal(exceptions("equal", "distinct")[0].delta, -5000n);
+  assert.equal(exceptions("cutoff", "late")[0].delta, -2500n);
+  assert.equal(exceptions("split", "correct").length, 0);
+  assert.equal(exceptions("cents", "naive")[0].delta, 30n);
+});
+
+test("a corrupted explanation is rejected even when the pass status still agrees", () => {
+  const fixture = JSON.parse(file("report.json")).cases[0];
+  fixture.results.naive.actual = "174.99";
+  assert.throws(() => journal(fixture, {id: "naive"}), /disagrees/);
+  fixture.results.naive.status = "error";
+  assert.equal(journal(fixture, {id: "naive"}).length, 0);
+});
+
+test("next mismatch skips passes, wraps at the end and respects the selected query", () => {
+  const data = JSON.parse(file("report.json"));
+  for (const {results} of summarize(data)) {
+    const failed = results.flatMap((r,i) => r.status === "pass" ? [] : [i]);
+    if (!failed.length) assert.equal(nextMismatch(results, 0), -1);
+    failed.forEach((start,i) => assert.equal(nextMismatch(results, start), failed[(i+1) % failed.length]));
+  }
 });

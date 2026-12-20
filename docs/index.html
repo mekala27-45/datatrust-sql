@@ -14,10 +14,10 @@
   <header>
     <nav class="wrap" aria-label="Project">
       <a class="wordmark" href="./">
-        <svg width="27" height="27" viewBox="0 0 27 27" fill="none" aria-hidden="true">
-          <path fill="#9dbeff" d="M2 3h9v9H2zM15 3h9v9h-9zM2 16h9v9H2z"/>
-          <path d="m15 20 4 4 7-9" stroke="#85efce" stroke-width="3"/>
-        </svg>DataTrust <span>SQL</span>
+        <svg width="27" height="30" viewBox="0 0 27 30" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M2 2H23V27H2ZM7 2V27M11 9H19M11 13H18M11 19L14 22L23 13"/>
+        </svg>
+        DataTrust <span>SQL</span>
       </a>
       <a href="#local">Run locally</a>
       <a href="https://github.com/mekala27-45/datatrust-sql">GitHub ↗</a>
@@ -26,52 +26,77 @@
   <main id="main" class="wrap">
     <div class="intro">
       <div>
-        <p class="kicker">January 2026 · Net revenue</p>
-        <h1>Which total holds up?</h1>
-        <p id="metric">Count paid January sales. Subtract their refunds through January 31.</p>
+        <p class="kicker">Net revenue &nbsp; / &nbsp; January 2026</p>
+        <h1>Reconcile the books</h1>
+        <p id="metric">Paid January sales less refunds through January 31.</p>
       </div>
-      <aside><strong>Recorded DuckDB results</strong>These examples use synthetic data. Selecting a query replays a saved run. No SQL runs in your browser.</aside>
+      <aside>Recorded DuckDB totals<br> · Synthetic transactions · USD<br> · SQL runs offline</aside>
     </div>
     <noscript>Turn on JavaScript to explore the examples or <a href="./report.json">read the recorded results</a>.</noscript>
     <p role="status" id="loading">Loading the recorded results…</p>
     <div id="lab" hidden>
-      <section aria-labelledby="pick-title">
-        <h2 id="pick-title"><span class="step">01</span> Choose a query</h2>
-        <div id="queries"></div>
-      </section>
-      <div class="workbench">
-        <section aria-labelledby="cases-title">
-          <h2 id="cases-title"><span class="step">02</span> Pick a test case</h2>
-          <div id="cases" class="panel"></div>
-          <select id="case-picker" class="panel" aria-label="Test case"></select>
-        </section>
-        <section aria-labelledby="inspect-title">
-          <h2 id="inspect-title"><span class="step">03</span> Trace the result</h2>
-          <div class="panel inspector">
-            <div aria-live="polite" aria-atomic="true">
-              <div class="headline"><h3 id="case-title"></h3><span id="verdict"></span></div>
-              <dl>
-                <div><dt>Expected</dt><dd id="expected"></dd></div>
-                <div><dt>Query total</dt><dd id="actual"></dd></div>
-                <div><dt>Difference</dt><dd id="delta"></dd></div>
-              </dl>
-              <p id="case-note"></p>
-              <p id="reason" hidden></p>
+      <div id="queries" role="group" aria-label="Query worksheets"></div>
+      <section class="paper" aria-labelledby="case-title">
+        <div class="tools">
+          <label for="case-picker">Test case</label>
+          <select id="case-picker"></select>
+          <button id="next-mismatch" type="button">Next mismatch →</button>
+          <a href="#matrix">All results ↓</a>
+        </div>
+        <div class="journal">
+          <div aria-live="polite" aria-atomic="true">
+            <div class="headline">
+              <h2 id="case-title"></h2>
+              <span id="verdict"></span>
             </div>
-            <div class="switch" role="group" aria-label="Inspect the example">
-              <button id="data-view" aria-pressed="true" aria-controls="ledger">Source rows</button>
-              <button id="query-view" aria-pressed="false" aria-controls="statement">SQL query</button>
-            </div>
-            <div id="ledger"></div>
-            <div id="statement" hidden>
-              <h4 id="method"></h4>
-              <p id="method-note"></p>
-              <pre tabindex="0" aria-label="Selected SQL"><code id="code"></code></pre>
-              <button class="copy" data-copy="code">Copy SQL</button>
-            </div>
+            <p id="case-note"></p>
+            <p class="sr" id="reason" hidden></p>
           </div>
-        </section>
-      </div>
+          <table class="book" aria-label="Reconstructed entries and recorded totals">
+            <thead>
+              <tr>
+                <th scope="col">Entry</th>
+                <th scope="col">Expected</th>
+                <th scope="col">Query</th>
+                <th scope="col">Variance</th>
+              </tr>
+            </thead>
+            <tbody id="entries"></tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Net revenue</th>
+                <td id="expected"></td>
+                <td id="actual"></td>
+                <td id="delta"></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="memo">
+            <div>
+              <h3>Entry note</h3>
+              <div aria-live="polite" aria-atomic="true" id="entry-note"></div>
+            </div>
+            <button type="button" id="compare-fix">Compare with grouped fix →</button>
+          </div>
+          <p class="footnote">Select an entry to inspect it. The worksheet reconstructs each line from the source rows and checks the sums against the recorded totals.</p>
+          <div class="switch" role="group" aria-label="Inspect the example">
+            <button id="data-view" aria-pressed="true" aria-controls="ledger">Source rows</button>
+            <button id="query-view" aria-pressed="false" aria-controls="statement">SQL query</button>
+          </div>
+          <div id="ledger"></div>
+          <div id="statement" hidden>
+            <h3 id="method"></h3>
+            <p id="method-note"></p>
+            <pre tabindex="0" aria-label="Selected SQL"><code id="code"></code></pre>
+            <button class="copy" data-copy="code">Copy SQL</button>
+          </div>
+        </div>
+      </section>
+      <section id="matrix" aria-labelledby="matrix-title">
+        <h2 id="matrix-title">Compare all cases</h2>
+        <p>Each cell shows the difference from the expected total. Select one to open its worksheet.</p>
+        <div id="cases"></div>
+      </section>
       <section class="quality panel" aria-label="Input checks">
         <details>
           <summary id="quality-title">Rejected inputs</summary>
