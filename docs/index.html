@@ -52,6 +52,16 @@
             <p id="case-note"></p>
             <p class="sr" id="reason" hidden></p>
           </div>
+          <section class="running" id="running" hidden aria-labelledby="run-title">
+            <div class="run-top"><label id="run-title" for="line-at">Running balances</label><span id="line-number"></span></div>
+            <div class="run-figures">
+              <div>Expected<strong id="running-expected"></strong></div>
+              <div>Query<strong id="running-actual"></strong></div>
+              <div>Gap<strong id="running-gap"></strong></div>
+            </div>
+            <input id="line-at" type="range" min="1" step="1" aria-describedby="line-detail">
+            <p id="line-detail"></p>
+          </section>
           <table class="book" aria-label="Reconstructed entries and recorded totals">
             <thead>
               <tr>

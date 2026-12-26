@@ -4,8 +4,8 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 const file = name => readFileSync(new URL("../docs/" + name, import.meta.url), "utf8");
-const { cents, money, compare, summarize, journal, nextMismatch } = runInNewContext(
-  file("app.js") + "\n({ cents, money, compare, summarize, journal, nextMismatch })"
+const { cents, money, compare, summarize, journal, balances, nextMismatch } = runInNewContext(
+  file("app.js") + "\n({ cents, money, compare, summarize, journal, balances, nextMismatch })"
 );
 
 test("the selected fixture compares every query to the same expected value", () => {
@@ -93,5 +93,28 @@ test("next mismatch skips passes, wraps at the end and respects the selected que
     const failed = results.flatMap((r,i) => r.status === "pass" ? [] : [i]);
     if (!failed.length) assert.equal(nextMismatch(results, 0), -1);
     failed.forEach((start,i) => assert.equal(nextMismatch(results, start), failed[(i+1) % failed.length]));
+  }
+});
+
+test("running balances expose the first variance even if later entries cancel it", () => {
+  const large = 9007199254740993n;
+  const rows = balances([
+    {expected: large, actual: large},
+    {expected: 0n, actual: 10000n},
+    {expected: -2500n, actual: -12500n}
+  ]);
+  assert.equal(rows[1].gap, 10000n);
+  assert.equal(rows[2].gap, 0n);
+  assert.equal(rows[2].actual, large - 2500n);
+  assert.equal(balances([]).length, 0);
+});
+
+test("every reconstructed balance ends at the recorded totals", () => {
+  const data = JSON.parse(file("report.json"));
+  for (const fixture of data.cases) for (const query of data.queries) {
+    const steps = balances(journal(fixture, query));
+    if (!steps.length) continue;
+    assert.equal(steps.at(-1).expected, cents(fixture.expected));
+    assert.equal(steps.at(-1).actual, cents(fixture.results[query.id].actual));
   }
 });

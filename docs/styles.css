@@ -160,3 +160,28 @@ footer { border-top:1px solid var(--ink); border-bottom:0; justify-content:space
   .table-scroll table { font-size:.82rem }
   #ledger th { font-size:.76rem }
 }
+
+.running {
+  margin: 16px 0;
+  padding: 16px;
+  border-block: 1px dashed var(--green);
+  background: linear-gradient(90deg,var(--tint),transparent);
+}
+.running[hidden] {display:none}
+.run-top {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px}
+.run-top label {font: bold 1.12rem var(--serif)}
+#line-number {font:.8rem var(--mono)}
+.run-figures {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:15px; gap:10px}
+.run-figures div {font-size:.85rem; color:var(--quiet)}
+.run-figures strong {
+  display:block; font:600 clamp(1rem,1.5vw,1.45rem) var(--mono);
+  margin-top:4px; color:var(--green); overflow-wrap:anywhere;
+}
+.run-figures .exceptional {color:var(--wine)}
+#line-at {width:100%; margin:0; height:44px; cursor:pointer; accent-color:var(--green)}
+#line-detail {margin:0; color:var(--quiet); font-size:.84rem}
+@media(max-width:540px) {
+  .running {padding:12px 6px}
+  .run-figures {gap:4px}
+  .run-figures strong {font-size:clamp(.72rem,3.6vw,1rem)}
+}

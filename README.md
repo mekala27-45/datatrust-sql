@@ -2,6 +2,8 @@
 
 **A $100 sale with two refunds of $10 and $15 should leave $75. A plausible query reports $175.** It joins the sale to both refunds, then adds the original $100 twice.
 
+Use **Running balances** to step through the worksheet. The slider opens at the first differing entry, or at the last entry when every line agrees. The intermediate values explain the recorded totals in worksheet order. They do not represent DuckDB’s physical execution order.
+
 [Explore the results](https://mekala27-45.github.io/datatrust-sql/) · [Get the Python package](https://github.com/mekala27-45/datatrust-sql/releases/latest) · [Inspect the SQL](examples/net-revenue/) · [Read the recorded results](docs/report.json) · [Check CI](https://github.com/mekala27-45/datatrust-sql/actions)
 
 DataTrust SQL checks whether a query calculates the business metric you meant. Give it a small set of tables, example rows and expected totals. It validates the inputs, loads each example into a fresh DuckDB database and compares the answer exactly. A wrong total and a broken dataset produce different exit codes.

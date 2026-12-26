@@ -131,6 +131,17 @@ function journal(fixture, query) {
   return lines;
 }
 
+// Walk in worksheet order, retaining integer cents for every prefix.
+function balances(lines) {
+  let expected = 0n;
+  let actual = 0n;
+  return lines.map(line => {
+    expected += line.expected;
+    actual += line.actual;
+    return {expected, actual, gap: actual - expected};
+  });
+}
+
 function nextMismatch(results, current) {
   for (let step = 1; step <= results.length; step++) {
     const index = (current + step) % results.length;
@@ -206,6 +217,12 @@ function start(data) {
     const body = el("entries");
     const memo = el("entry-note");
     body.replaceChildren();
+    const slider = el("line-at");
+    slider.oninput = null;
+    el("running").hidden = !lines.length;
+    const totals = balances(lines);
+    slider.max = String(lines.length || 1);
+    slider.disabled = lines.length < 2;
     if (!lines.length) {
       const cell = body.insertRow().insertCell();
       cell.colSpan = 4;
@@ -219,6 +236,17 @@ function start(data) {
         body.rows[i].classList.toggle("selected", index === i);
       });
       const line = lines[index];
+      const point = totals[index];
+      slider.value = String(index + 1);
+      const count = "Entry " + (index + 1) + " of " + lines.length;
+      el("line-number").textContent = count;
+      el("running-expected").textContent = money(point.expected);
+      el("running-actual").textContent = money(point.actual);
+      el("running-gap").textContent = money(point.gap, true);
+      el("running-gap").classList.toggle("exceptional", point.gap !== 0n);
+      el("line-detail").textContent = "Through " + line.title + " in worksheet order. Move the slider to review each entry.";
+      slider.setAttribute("aria-valuetext", count + ", " + line.title + ", expected " +
+        money(point.expected) + ", query " + money(point.actual) + ", gap " + money(point.gap, true));
       memo.replaceChildren(node("strong", line.title + " · " + line.detail), node("p", line.note));
     }
     const buttons = lines.map((line, i) => {
@@ -238,7 +266,9 @@ function start(data) {
       }
       return button;
     });
-    select(Math.max(0, lines.findIndex(line => line.delta !== 0n)));
+    slider.oninput = () => select(slider.valueAsNumber - 1);
+    const firstGap = lines.findIndex(line => line.delta !== 0n);
+    select(firstGap < 0 ? lines.length - 1 : firstGap);
   }
   function update() {
     const {query, results} = trials[selected];
